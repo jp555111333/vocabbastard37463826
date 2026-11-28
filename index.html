@@ -540,8 +540,10 @@ function newSession() {
   idx = 0;
   phase = 'flash';
   quizScore = 0;
+  quizLog = [];
   document.getElementById('card').style.display = 'flex';
   document.getElementById('quiz').style.display = 'none';
+  document.getElementById('review').style.display = 'none';
   document.getElementById('done').style.display = 'none';
   document.getElementById('navBar').style.display = 'flex';
   document.getElementById('phaseLabel').textContent = 'Flashcards';
