@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Vocab Bastard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #111;
+    color: #eee;
+    min-height: 100vh;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 { font-size: 22px; letter-spacing: 1px; margin-bottom: 2px; }
+  .sub { color: #777; font-size: 13px; margin-bottom: 16px; }
+  .top {
+    width: 100%; max-width: 460px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .stats { color: #aaa; font-size: 14px; }
+  button {
+    background: #1e1e1e; color: #eee; border: 1px solid #444;
+    padding: 9px 14px; border-radius: 8px; font-size: 14px; cursor: pointer;
+  }
+  .nav-arrows button {
+    font-size: 22px;
+    padding: 14px 22px;
+    min-width: 64px;
+  }
+  .nav-arrows {
+    margin-top: 14px;
+  }
+  button:active { transform: scale(0.97); }
+  button.active { background: #c9a227; color: #111; border-color: #c9a227; }
+  button.ghost { background: transparent; border-color: #333; color: #888; }
+  .row {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
+    width: 100%; max-width: 460px; margin-bottom: 12px;
+  }
+  .card {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 14px;
+    width: 100%; max-width: 460px; min-height: 300px; padding: 28px 22px;
+    text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .front { font-size: 24px; font-weight: 600; line-height: 1.3; }
+  .back { display: none; flex-direction: column; gap: 14px; }
+  .card.show .front { display: none; }
+  .card.show .back { display: flex; }
+  .def { font-size: 17px; line-height: 1.45; color: #ddd; }
+  .word-back { font-size: 22px; font-weight: 600; color: #c9a227; }
+  .root { font-size: 13px; color: #999; font-style: italic; line-height: 1.4; }
+  .example {
+    font-size: 14px; color: #bbb; line-height: 1.45;
+    border-top: 1px solid #333; padding-top: 12px; margin-top: 4px;
+  }
+  .hint { margin-top: 18px; font-size: 12px; color: #555; }
+  .quiz { width: 100%; max-width: 460px; display: none; }
+  .quiz-q { font-size: 18px; font-weight: 600; text-align: center; margin-bottom: 18px; line-height: 1.4; }
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+  .choice {
+    background: #1e1e1e; border: 1px solid #333; padding: 14px 16px;
+    border-radius: 10px; text-align: left; font-size: 15px; cursor: pointer;
+  }
+  .choice.correct { background: #1a3a1a; border-color: #3a6; }
+  .choice.wrong { background: #3a1a1a; border-color: #a33; }
+  .choice:disabled { cursor: default; }
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    z-index: 50; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal.open { display: flex; }
+  .modal-box {
+    background: #1a1a1a; border: 1px solid #333; border-radius: 14px;
+    padding: 24px; width: 100%; max-width: 340px;
+  }
+  .modal-box h2 { font-size: 17px; margin-bottom: 12px; }
+  .size-options, .dir-options {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .size-options button, .dir-options button { flex: 1; min-width: 60px; }
+  .done-screen {
+    display: none; text-align: center; max-width: 400px; padding: 40px 20px;
+  }
+  .done-screen h2 { font-size: 24px; margin-bottom: 8px; }
+  .score { font-size: 18px; color: #c9a227; margin-bottom: 24px; }
+  .review { width: 100%; max-width: 460px; display: none; }
+  .review-card {
+    background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 12px;
+    padding: 18px; margin-bottom: 12px; text-align: left;
+  }
+  .review-q { font-weight: 600; margin-bottom: 10px; font-size: 15px; }
+  .review-opt {
+    padding: 8px 12px; margin: 4px 0; border-radius: 6px;
+    border: 1px solid #333; font-size: 14px;
+  }
+  .review-opt.correct { background: #1a3a1a; border-color: #3a6; }
+  .review-opt.chosen { background: #3a2a1a; border-color: #a63; }
+  .review-opt.correct.chosen { background: #1a3a1a; border-color: #3a6; }
+  .review-nav { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+
+  .setting-label { font-size: 13px; color: #888; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<h1>VOCAB BASTARD</h1>
+<div class="sub" id="phaseLabel">Session</div>
+
+<div class="top">
+  <div class="stats" id="stats">—</div>
+  <button class="ghost" onclick="openSettings()">Settings</button>
+</div>
+
+<div class="card" id="card" onclick="flip()">
+  <div class="front" id="front"></div>
+  <div class="back">
+    <div class="def" id="def"></div>
+    <div class="word-back" id="wordBack"></div>
+    <div class="root" id="root"></div>
+    <div class="example" id="example"></div>
+  </div>
+  <div class="hint" id="hint">Tap to flip</div>
+</div>
+
+<div class="row nav-arrows" id="navBar">
+  <button onclick="prev()">←</button>
+  <button onclick="flip()">Flip</button>
+  <button onclick="next()">→</button>
+</div>
+
+<div class="quiz" id="quiz">
+  <div class="quiz-q" id="quizQ"></div>
+  <div class="choices" id="choices"></div>
+</div>
+
+
+<div class="review" id="review">
+  <div id="reviewContent"></div>
+  <div class="review-nav">
+    <button onclick="prevReview()">←</button>
+    <button onclick="nextReview()">→</button>
+    <button onclick="newSession()">New Session</button>
+  </div>
+</div>
+
+<div class="done-screen" id="done">
+  <h2>Session finished</h2>
+  <div class="score" id="finalScore"></div>
+  <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+    <button onclick="startReview()">Review Answers</button>
+    <button onclick="newSession()">New Session</button>
+  </div>
+</div>
+
+<div class="modal" id="settings">
+  <div class="modal-box">
+    <div class="setting-label">Session Size</div>
+    <div class="size-options" id="sizeOptions">
+      <button onclick="setSize(5)">5</button>
+      <button onclick="setSize(8)">8</button>
+      <button onclick="setSize(10)">10</button>
+      <button onclick="setSize(12)">12</button>
+      <button onclick="setSize(15)">15</button>
+    </div>
+
+    <div class="setting-label">Flashcard Direction</div>
+    <div class="dir-options" id="dirOptions">
+      <button onclick="setDir('random')">Random</button>
+      <button onclick="setDir('word')">Word → Def</button>
+      <button onclick="setDir('def')">Def → Word</button>
+    </div>
+
+    <button onclick="newSession(); closeSettings()" style="width:100%; margin-top:16px; background:#2a2a1a; border-color:#c9a227; color:#c9a227;">New Session</button>
+    <button onclick="closeSettings()" style="width:100%; margin-top:8px">Done</button>
+  </div>
+</div>
+
+<script>
+const WORDS = [
+  {w:"dalliance", d:"casual romantic fling or toying around", r:"Old French dalier (to chat or trifle)", e:"After three months of pure dalliance he finally admitted he had no intention of ever learning her last name."},
+  {w:"repose", d:"rest or calm state", r:"Latin reponere (to put back or rest)", e:"The exhausted midfielder found a rare moment of repose on the physio table while the rest of the squad argued about whose turn it was to buy ice cream."},
+  {w:"virago", d:"fierce domineering woman", r:"Latin virago (man-like woman)", e:"She stormed into the board meeting like a proper virago and reduced three directors to tears before the coffee had even arrived."},
+  {w:"propinquity", d:"nearness in place or time", r:"Latin propinquitas (nearness)", e:"The propinquity of the two rival coffee shops meant their staff spent more time glaring at each other than serving customers."},
+  {w:"emolument", d:"payment or salary for work", r:"Latin emolumentum (profit from labour)", e:"His only emolument for six months of soul-crushing work was a gift card to a shop that had already gone bankrupt."},
+  {w:"prolusion", d:"preliminary exercise or performance", r:"Latin prolusio (preliminary exercise)", e:"The conference opened with a ten-minute prolusion that somehow managed to be both self-congratulatory and completely empty."},
+  {w:"Squalid", d:"filthy and run-down", r:"Latin squalidus (rough, dirty)", e:"The hotel room was so squalid that even the cockroaches looked embarrassed to be seen there."},
+  {w:"polemical", d:"argumentative and controversial", r:"Greek πολεμικός (polemikós) — of war or controversy", e:"His polemical Twitter thread about pineapple on pizza somehow started three academic feuds and one divorce."},
+  {w:"effusive", d:"gushing with emotion", r:"Latin effundere (to pour out)", e:"She was so effusive in her praise that the waiter began to suspect she was either drunk or planning a robbery."},
+  {w:"apotropaic", d:"warding off evil", r:"Greek ἀποτρόπαιος (apotrópaios) — turning away / averting", e:"The old woman hung an apotropaic garlic braid above the door and then spent the evening watching pure evil on Netflix."},
+  {w:"Stigmergy", d:"indirect coordination via environment traces", r:"Greek στίγμα + ἔργον (stígma + érgon) — mark + work", e:"The ants achieved perfect stigmergy by simply following the last guy’s trail of biscuit crumbs."},
+  {w:"Squalor", d:"filth and misery", r:"Latin squalor (filth)", e:"Years of living in pure squalor had given him a certain dignity that clean people could never understand."},
+  {w:"Prelate", d:"high-ranking church official", r:"Latin praelatus (one preferred or ranked higher)", e:"The prelate arrived in a car so expensive it probably had its own prelate."},
+  {w:"inveterate", d:"deep-rooted and long-established", r:"Latin inveteratus (grown old)", e:"He was an inveterate liar who could no longer remember which of his own stories were true."},
+  {w:"itinerant", d:"travelling from place to place", r:"Latin itinerari (to travel)", e:"The itinerant knife sharpener turned up every spring like a slightly dangerous Father Christmas."},
+  {w:"kleptomania", d:"compulsive stealing urge", r:"Greek κλέπτειν + μανία (kléptein + manía) — to steal + madness", e:"Her kleptomania was so refined that she only ever stole things she already owned two of."},
+  {w:"vexatious; vex", d:"annoying and troublesome; to annoy", r:"Latin vexare (to shake or annoy)", e:"The meeting became thoroughly vexatious once someone suggested we “circle back” for the fourteenth time; he continued to vex everyone by repeating it."},
+  {w:"Plaintive", d:"mournful and sorrowful", r:"Latin plangere (to lament)", e:"Her plaintive voice on the voicemail made even the debt collector feel briefly human."},
+  {w:"ribald", d:"crude and vulgar humour", r:"Old French ribauld (rogue or scoundrel)", e:"The best man’s ribald speech caused three aunts to leave and one uncle to take notes."},
+  {w:"Vaunt", d:"boast or brag", r:"Latin vanitare (to boast)", e:"He continued to vaunt his golf handicap even after everyone present had seen him shank three balls into the lake."},
+  {w:"excoriate", d:"harshly criticise or strip the skin from", r:"Latin excoriare (to strip the skin)", e:"The critic proceeded to excoriate the novel with such enthusiasm that the author later sent him a thank-you card."},
+  {w:"analgesic", d:"pain-relieving", r:"Greek ἀν- + ἄλγος (an- + álgos) — without + pain", e:"He swallowed the analgesic and waited patiently for the pain to be replaced by a different, more expensive pain."},
+  {w:"halcyon", d:"calm and peaceful", r:"Greek ἀλκυών (alkyṓn) — kingfisher", e:"Those were the halcyon days when the only notification on your phone was that the battery was full."},
+  {w:"Unctuous", d:"oily and excessively flattering", r:"Latin unctus (anointed)", e:"The unctuous salesman smiled so hard that his face looked like it was trying to escape."},
+  {w:"Harridan", d:"bad-tempered old woman", r:"Old French haridelle (old horse or nag)", e:"The old harridan next door once made a child cry just by asking how school was going."},
+  {w:"augury", d:"omen or prediction", r:"Latin augurium (divination by birds)", e:"The sudden appearance of the black cat was taken as an augury that the Wi-Fi would fail during the big presentation."},
+  {w:"stentorian", d:"extremely loud", r:"Greek Στέντωρ (Sténtōr) — loud-voiced herald", e:"His stentorian voice could be heard three offices away even when he was trying to whisper."},
+  {w:"apoplectic", d:"red-faced with rage", r:"Greek ἀποπληκτικός (apoplēktikós) — struck down", e:"The manager went fully apoplectic when he discovered the printer had been set to “comic sans” for the annual report."},
+  {w:"Ineluctable", d:"inescapable", r:"Latin in + eluctari (not to be struggled out of)", e:"Death, taxes, and the slow collapse of the office chair were the three ineluctable truths of the workplace."},
+  {w:"expatiate", d:"speak or write at length", r:"Latin expatiari (to wander or digress)", e:"She began to expatiate on the history of the paperclip and thirty minutes later still had not reached the interesting part."},
+  {w:"tenebrous", d:"dark and shadowy", r:"Latin tenebrae (darkness)", e:"The tenebrous corridor smelled of old carpet and broken dreams."},
+  {w:"propitiate", d:"appease or win favour", r:"Latin propitiare (to make favourable)", e:"He tried to propitiate the angry cat with tuna, but the cat had already filed a formal complaint with management."},
+  {w:"evanescent", d:"quickly fading", r:"Latin evanescere (to vanish)", e:"The evanescent smell of fresh bread vanished the moment the plastic packaging was opened."},
+  {w:"Sapid", d:"tasty and flavoursome", r:"Latin sapere (to taste or be wise)", e:"The wine was surprisingly sapid for something that cost less than a sandwich."},
+  {w:"petulant", d:"irritable and sulky", r:"Latin petere (to seek or attack)", e:"The toddler’s petulant refusal to wear trousers turned the entire morning into performance art."},
+  {w:"Remonstrate", d:"argue against or protest", r:"Latin remonstrare (to show again or protest)", e:"The players gathered to remonstrate with the referee, who responded by inventing three new rules on the spot."},
+  {w:"lucubrate", d:"work late by lamplight", r:"Latin lucubrare (to work by lamp)", e:"He would lucubrate until three in the morning and then wonder why the ideas looked worse in daylight."},
+  {w:"Sojourn", d:"temporary stay", r:"Old French sojorner (to stay temporarily)", e:"Their brief sojourn in the countryside ended when they discovered the nearest decent coffee was forty minutes away."},
+  {w:"pontifical", d:"pompous and authoritative", r:"Latin pontifex (bridge-builder, high priest)", e:"His pontifical tone suggested he had never been wrong about anything, including things he knew nothing about."},
+  {w:"laginappe", d:"small unexpected gift", r:"Louisiana French lagniappe (extra gift)", e:"The waiter brought a tiny extra dessert as a lagniappe, which the table immediately began arguing over."},
+  {w:"limerence", d:"obsessive infatuation", r:"modern coinage (obsessive love)", e:"He fell into full limerence with a woman whose only personality trait was “owns a lot of houseplants.”"},
+  {w:"Celerity", d:"swiftness", r:"Latin celeritas (swiftness)", e:"The celerity with which the last biscuit disappeared was genuinely impressive."},
+  {w:"laconic", d:"using few words", r:"Greek λακωνικός (lakōnikós) — Spartan, concise", e:"His laconic reply of “no” somehow contained three paragraphs of contempt."},
+  {w:"acolyte", d:"assistant or follower", r:"Greek ἀκόλουθος (akólouthos) — follower", e:"The young acolyte followed the chef around the kitchen with the devotion usually reserved for cult leaders."},
+  {w:"Vituperative", d:"full of bitter abuse", r:"Latin vituperare (to blame abusively)", e:"Her vituperative review of the restaurant was so thorough it became required reading for the staff."},
+  {w:"Empyrean", d:"highest heavenly realm", r:"Greek ἐμπύριος (empýrios) — of the heavenly fire", e:"He claimed to have touched the Empyrean during meditation, but mostly he just fell asleep on the yoga mat."},
+  {w:"plangent", d:"loud and resonant", r:"Latin plangere (to strike or lament)", e:"The plangent sound of the violin made everyone in the café suddenly remember their childhood regrets."},
+  {w:"Grandiloquence", d:"pompous inflated speech", r:"Latin grandis + loqui (grand + to speak)", e:"His grandiloquence reached peak absurdity when he described a slightly burnt toast as “a tragedy of culinary ambition.”"},
+  {w:"Lucullan", d:"lavish and luxurious", r:"from Lucullus (Roman known for luxury)", e:"The Lucullan feast ended with everyone too full to move and slightly afraid of the host."},
+  {w:"lewd", d:"sexually crude", r:"Old English læwede (lay, unlearned)", e:"The lewd joke landed so badly that even the person who told it pretended to receive an urgent phone call."},
+  {w:"captious", d:"finding fault constantly", r:"Latin captare (to catch or find fault)", e:"The captious editor found seventeen problems with a sentence that contained only nine words."},
+  {w:"Salatious", d:"lustful and indecent", r:"Latin salax (lustful)", e:"His salacious gossip about the neighbours was both detailed and almost certainly imaginary."},
+  {w:"Vitiate", d:"weaken or spoil", r:"Latin vitiare (to spoil or corrupt)", e:"One careless remark was enough to vitiate months of carefully built goodwill."},
+  {w:"Restive", d:"restless and uneasy", r:"Latin restare (to remain or resist)", e:"The restive horse refused to stand still long enough for anyone to look dignified on it."},
+  {w:"Incipient", d:"just beginning", r:"Latin incipere (to begin)", e:"The incipient argument was cut short by the arrival of free cake."},
+  {w:"vaticination", d:"prophecy or prediction", r:"Latin vaticinari (to prophesy)", e:"Her latest vaticination predicted that the printer would jam at the exact moment it was most needed."},
+  {w:"Artifice", d:"clever trick or device", r:"Latin ars + facere (skill + to make)", e:"The entire plan was pure artifice from the moment someone said “trust me.”"},
+  {w:"Putative", d:"commonly regarded as", r:"Latin putare (to think or reckon)", e:"The putative expert turned out to have learned everything from a single YouTube video."},
+  {w:"prurient", d:"having or encouraging sexual desire", r:"Latin prurire (to itch)", e:"The prurient interest in the scandal far outweighed any actual concern for the people involved."},
+  {w:"tendentious", d:"biased and promoting a view", r:"Latin tendere (to stretch or lean toward)", e:"His tendentious report somehow managed to blame the weather for the company’s poor sales."},
+  {w:"ideogram", d:"symbol representing an idea", r:"Greek ἰδέα + γράμμα (idéa + grámma) — idea + written mark", e:"The ideogram on the bathroom door was so abstract that half the guests ended up in the wrong one."},
+  {w:"mendacity", d:"habitual lying", r:"Latin mendax (lying)", e:"Years of mendacity had left him unable to tell the truth even when it would have been easier."},
+  {w:"neophyte", d:"beginner or novice", r:"Greek νέος + φυτόν (néos + phytón) — new + plant", e:"The neophyte barista created a latte so complex it required its own instruction manual."},
+  {w:"waif", d:"homeless abandoned person", r:"Middle English waif (ownerless property)", e:"The little waif of a cat had somehow claimed the best seat in the house within ten minutes of arrival."},
+  {w:"sedulous", d:"diligent and careful", r:"Latin sedulus (diligent)", e:"She was so sedulous in her research that she discovered the author’s middle name and his childhood fear of pigeons."},
+  {w:"abstruse", d:"hard to understand", r:"Latin abstrusus (hidden)", e:"The abstruse explanation only became clear after three diagrams and one minor existential crisis."},
+  {w:"apocryphal", d:"of doubtful authenticity", r:"Greek ἀπόκρυφος (apókryphos) — hidden", e:"The story about the haunted photocopier was almost certainly apocryphal, but everyone still avoided it after dark."},
+  {w:"refectory", d:"dining hall especially in a monastery", r:"Latin refectorium (place of restoration)", e:"The monks ate in total silence in the refectory, which made the sound of someone dropping a spoon genuinely dramatic."},
+  {w:"xeric", d:"adapted to dry conditions", r:"Greek ξηρός (xērós) — dry", e:"Only a truly xeric plant could survive the office’s particular combination of neglect and fluorescent lighting."},
+  {w:"Aperitif", d:"pre-meal alcoholic drink", r:"French apéritif (from Latin aperire = to open)", e:"He ordered an aperitif purely so he could say the word out loud with a French accent."},
+  {w:"worry", d:"anxiety or trouble", r:"Old English wyrgan (to strangle or harm)", e:"His constant worry about the printer jamming had become more reliable than the printer itself."},
+  {w:"offal", d:"animal guts and waste", r:"Old English offall (what falls off)", e:"The butcher’s offal special was either very brave or a cry for help."},
+  {w:"gambeson", d:"padded medieval jacket", r:"Middle French gambeson (padded jacket)", e:"The knight’s gambeson made him look both heroic and slightly like a walking duvet."},
+  {w:"integument", d:"outer covering or skin", r:"Latin integere (to cover)", e:"The snake shed its integument and left it behind like a bad review."},
+  {w:"meretricious", d:"cheaply showy and false", r:"Latin meretrix (prostitute)", e:"The meretricious glitter of the new phone case fooled exactly no one."},
+  {w:"reprove", d:"rebuke or scold", r:"Latin reprobare (to disapprove)", e:"The teacher’s gentle reprove still somehow made the entire class feel personally responsible for the invention of grammar."},
+  {w:"Habiliment", d:"clothing or attire", r:"Old French habillement (clothing)", e:"He arrived in full habiliment as though the grocery store required a dress code."},
+  {w:"Starets", d:"Russian holy man or elder", r:"Russian starets (elder)", e:"The starets sat in the corner radiating calm while everyone else argued about the thermostat."},
+  {w:"dessicate", d:"dry out completely", r:"Latin desiccare (to dry thoroughly)", e:"They left the fruit out so long it began to desiccate into something that could be used as a weapon."},
+  {w:"Denizen", d:"inhabitant or resident", r:"Old French denzein (inhabitant)", e:"The new denizen of the office kitchen was a plant that somehow looked judgemental."},
+  {w:"Prate", d:"talk foolishly at length", r:"Middle English praten (to chatter)", e:"He would prate for hours about his fantasy football team as though it were foreign policy."},
+  {w:"brackish", d:"slightly salty", r:"Dutch brak (salty)", e:"The brackish water of the canal smelled exactly like the end of a long relationship."},
+  {w:"Caudal", d:"of the tail or rear end", r:"Latin cauda (tail)", e:"The caudal fin of the fish was the only part still moving, which felt symbolic."},
+  {w:"Alembic", d:"distilling apparatus", r:"Arabic al-anbiq (the still)", e:"The old alembic in the corner looked like it had seen some things and refused to discuss them."},
+  {w:"Aleatory", d:"depending on chance", r:"Latin aleatorius (of dice or chance)", e:"Their entire holiday schedule was completely aleatory and somehow still more organised than most people’s."},
+  {w:"Gormless", d:"stupid and clueless", r:"Old Norse gaumr + less (heedless)", e:"He stood there looking thoroughly gormless after walking into the glass door for the second time."},
+  {w:"Rictus", d:"fixed wide grin or grimace", r:"Latin rictus (open mouth)", e:"The politician’s rictus smile stayed in place long after the cameras had stopped."},
+  {w:"Bureau", d:"office or writing desk", r:"Old French bureau (coarse cloth → desk)", e:"The bureau drawer contained three paperclips, a dead battery, and the last remaining shred of his dignity."},
+  {w:"Palaver", d:"prolonged idle talk", r:"Portuguese palavra (word, talk)", e:"The meeting descended into pure palaver the moment someone used the phrase “synergistic alignment.”"},
+  {w:"corniche", d:"coastal cliff road", r:"French corniche (ledge or road)", e:"Driving the corniche at night with the windows down felt like starring in a much better film than your actual life."},
+  {w:"glib", d:"smooth and superficial talk", r:"Germanic glibberig (slippery)", e:"His glib explanation convinced no one, including himself."},
+  {w:"courtesan", d:"high-class prostitute", r:"Italian cortigiana (court lady)", e:"The courtesan in the historical drama had better political instincts than most of the actual politicians."},
+  {w:"obdurate", d:"stubbornly unyielding", r:"Latin obdurare (to harden)", e:"He remained obdurate even after the evidence, the witnesses, and his own mother had all contradicted him."},
+  {w:"Enigma; enigmatic", d:"puzzle or mysterious; puzzling", r:"Greek αἴνιγμα (aínigma) — riddle", e:"The final clue was such an enigma that half the team started questioning their career choices; the whole situation remained deeply enigmatic."},
+  {w:"Croupier", d:"casino card dealer", r:"French croupier (one who sits behind)", e:"The croupier’s face never changed expression, even when the drunk man tried to tip him with a sandwich."},
+  {w:"Fulminate", d:"explode in anger or denounce", r:"Latin fulminare (to strike with lightning)", e:"She would fulminate against the coffee machine every morning as though it had personally betrayed her."},
+  {w:"couture", d:"high fashion design", r:"French couture (sewing)", e:"The couture dress cost more than a small car and looked only slightly better than a bedsheet."},
+  {w:"etiology", d:"study of causes", r:"Greek αἰτία (aitía) — cause", e:"The doctor spent twenty minutes discussing the etiology of the patient’s headache before suggesting water and sleep."},
+  {w:"Gallimaufry", d:"confused jumble or mixture", r:"French galimafrée (hash or jumble)", e:"The committee’s final report was a perfect gallimaufry of conflicting agendas and passive-aggressive footnotes."},
+  {w:"Egress", d:"way out", r:"Latin egredi (to go out)", e:"His only means of egress from the conversation was to pretend his phone was ringing."},
+  {w:"sordid", d:"dirty and morally degraded", r:"Latin sordidus (dirty)", e:"The sordid details of the office romance emerged one passive-aggressive sticky note at a time."},
+  {w:"ogle", d:"stare at lustfully", r:"Middle Dutch ooghelen (to eye)", e:"He continued to ogle the dessert menu long after he had claimed to be full."},
+  {w:"Epicure", d:"lover of fine food and drink", r:"Greek Ἐπίκουρος (Epíkouros)", e:"The true epicure at the table was the one who had brought his own salt."},
+  {w:"burlesque", d:"comic exaggeration or parody", r:"Italian burlesco (mocking)", e:"The burlesque version of the annual report somehow made the financial losses look intentional."},
+  {w:"Prig", d:"self-righteous prude", r:"Latin pretium (price, self-worth)", e:"Only a complete prig would correct someone’s grammar while they were in the middle of a proposal."},
+  {w:"Dirge", d:"funeral song or lament", r:"Latin dirige (lead, from a prayer)", e:"The dirge playing in the lift made even a short journey feel like a major life transition."},
+  {w:"Lurid", d:"shockingly vivid or sensational", r:"Latin luridus (pale yellow or ghastly)", e:"The lurid headline promised far more scandal than the actual article could deliver."},
+  {w:"Conclusory", d:"stating a conclusion without support", r:"Latin concludere (to shut or conclude)", e:"His conclusory email simply declared the project finished and dared anyone to disagree."},
+  {w:"Gird", d:"prepare or encircle", r:"Old English gyrdan (to encircle)", e:"He had to gird himself with three coffees before opening the spreadsheet."},
+  {w:"Mensch", d:"decent honourable man", r:"Yiddish mensch (person of integrity)", e:"Against all odds, the new hire turned out to be a proper mensch who fixed the printer without being asked."},
+  {w:"Cur", d:"mongrel dog or despicable person", r:"Middle English curre (mongrel)", e:"The cur of a dog next door barked exclusively at people who were already having a bad day."},
+  {w:"Quaff", d:"drink heartily", r:"Middle English quaffen (to drink deeply)", e:"They decided to quaff the remaining wine rather than admit the evening was over."},
+  {w:"Chattel", d:"movable property or slave", r:"Old French chatel (property)", e:"He treated his vintage vinyl collection like chattel and his actual friends like optional extras."},
+  {w:"Florid", d:"flushed or elaborately ornate", r:"Latin floridus (flowery)", e:"Her florid description of a simple sandwich made everyone suddenly hungry and slightly suspicious."},
+  {w:"Lithe", d:"supple and graceful", r:"Old English lithe (flexible)", e:"The dancer remained lithe even after three desserts and one existential crisis."},
+  {w:"Styptic", d:"stops bleeding", r:"Greek στυπτικός (styptikós) — astringent", e:"He applied the styptic pencil with the solemnity of a man performing minor surgery on himself."},
+  {w:"Declension", d:"grammatical case system or decline", r:"Latin declinare (to bend or decline)", e:"The declension of Latin nouns was the final straw that made him switch to studying something with fewer endings."},
+  {w:"to direct one\'s course : TRAVEL", d:"to direct one\'s course; travel", r:"Latin travalare / travailler (to travel)", e:"He decided to direct his course toward the nearest exit the moment the meeting turned into pure travel through bureaucracy."},
+  {w:"Marionette", d:"puppet on strings", r:"French marionnette (little Mary)", e:"The marionette of a middle manager smiled and nodded while the real decisions were made elsewhere."},
+  {w:"bucolic", d:"rustic and countryside", r:"Latin bucolicus (of herdsmen)", e:"The bucolic village turned out to have better Wi-Fi than the city and significantly worse coffee."},
+  {w:"obdurate", d:"stubbornly unyielding", r:"Latin obdurare (to harden)", e:"He remained obdurate about the seating plan even after three people had already moved the chairs."},
+  {w:"Torpid", d:"sluggish and inactive", r:"Latin torpidus (numb)", e:"He remained torpid on the sofa long after the motivational podcast had finished shouting at him."},
+  {w:"Sheikh", d:"Arab chief or leader", r:"Arabic shaykh (elder or chief)", e:"The visiting sheikh was less interested in oil and more interested in finding a decent flat white."},
+  {w:"factotum", d:"person who does all jobs", r:"Latin facere + totum (do + everything)", e:"She became the office factotum purely because she was the only one who knew where the good pens were kept."},
+  {w:"benighted", d:"intellectually in the dark", r:"Old English bi + niht (by night)", e:"The benighted tourist asked for directions to a landmark that had been demolished twelve years earlier."},
+  {w:"insipid", d:"dull and flavourless", r:"Latin in + sapidus (not tasty)", e:"The soup was so insipid that even the salt looked disappointed."},
+  {w:"dissemble", d:"conceal true feelings", r:"Latin dissimulare (to disguise)", e:"He continued to dissemble about the broken vase long after the cat had confessed via body language."},
+  {w:"turgid", d:"swollen or pompous", r:"Latin turgere (to swell)", e:"The turgid prose of the report made reading it feel like wading through warm custard."},
+  {w:"asperity", d:"harshness or roughness", r:"Latin asper (rough)", e:"The asperity in her voice suggested the meeting had already gone on twelve minutes too long."},
+  {w:"quiddity", d:"essential nature or quibble", r:"Latin quid (what)", e:"The philosopher spent an hour exploring the quiddity of the office stapler."},
+  {w:"paean", d:"song of praise", r:"Greek παιάν (paián) — hymn to Apollo", e:"The crowd broke into a spontaneous paean when the last remaining working printer came back online."},
+  {w:"riparian", d:"of a river bank", r:"Latin ripa (river bank)", e:"The riparian path was lovely until someone remembered it flooded every spring."},
+  {w:"stultify", d:"make foolish or frustrate", r:"Latin stultus (foolish)", e:"The endless meetings seemed designed specifically to stultify any remaining creativity."},
+  {w:"hermeneutic", d:"interpretive especially of texts", r:"Greek ἑρμηνευτικός (hermēneutikós) — of interpretation", e:"His hermeneutic approach to the instruction manual somehow made assembling the shelf more confusing."},
+  {w:"proscribe", d:"forbid or outlaw", r:"Latin proscribere (to publish against)", e:"The company decided to proscribe the use of comic sans after the incident with the shareholders."},
+  {w:"Tarry", d:"delay or linger", r:"Old English tergan (to delay)", e:"They decided to tarry in the pub for “just one more” which, historically, had never been accurate."},
+  {w:"Charnel", d:"of a burial place or death", r:"Latin carnale (of flesh)", e:"The charnel atmosphere of the abandoned office still smelled faintly of old coffee and broken dreams."},
+  {w:"Morass", d:"swamp or confusing mess", r:"Old French marais (marsh)", e:"The project had become a complete morass of conflicting emails and passive-aggressive calendar invites."},
+  {w:"froward", d:"stubbornly disobedient", r:"Old English fromweard (away-turning)", e:"The froward printer refused to work for anyone who approached it with confidence."},
+  {w:"treacle", d:"cloying sweetness or molasses", r:"Greek θηριακή (thēriakḗ) — antidote", e:"He spread the treacle of flattery so thickly that even the recipient looked slightly nauseated."},
+  {w:"primp", d:"groom oneself carefully", r:"Middle Dutch primpen (to make prim)", e:"She began to primp in the reflection of the microwave while waiting for her lunch to reheat."},
+  {w:"apotheosis", d:"highest point or idealisation", r:"Greek ἀποθεοῦν (apotheoûn) — to deify", e:"Winning the office bake-off felt like a minor apotheosis until someone pointed out the judging criteria."},
+  {w:"Surplice", d:"loose white church vestment", r:"Latin superpellicium (over-fur garment)", e:"The choir looked ridiculous in their surplices but sounded surprisingly good."},
+  {w:"Succor; succour", d:"help or relief", r:"Latin succurrere (to run to help)", e:"He offered a small word of succor and a biscuit, which turned out to be exactly what was required."},
+  {w:"Sortie", d:"sudden attack or mission", r:"French sortie (a going out)", e:"Their mid-afternoon sortie to the coffee shop had the planning intensity of a military operation."},
+  {w:"execrate", d:"denounce or curse", r:"Latin exsecrari (to curse)", e:"She continued to execrate the previous tenants for the state of the oven two years after moving in."},
+  {w:"surfeit", d:"excess or overindulge", r:"Latin superfluere (to overflow)", e:"After the third helping he had reached a state of pure surfeit and mild self-loathing."},
+  {w:"Amanuensis", d:"secretary who takes dictation", r:"Latin a manu (from the hand)", e:"The amanuensis took notes so fast that the speaker began to feel personally inadequate."},
+  {w:"philippic", d:"bitter verbal attack", r:"Greek Φίλιππος (Phílippos) — from speeches against Philip", e:"His latest philippic against the coffee machine was both eloquent and completely ignored."},
+  {w:"elocution", d:"art of clear speech", r:"Latin elocutio (speaking out)", e:"Her elocution was so precise that even her insults sounded like they belonged in a dictionary."},
+  {w:"redolent", d:"smelling strongly of", r:"Latin redolere (to smell of)", e:"The kitchen was still redolent of garlic the morning after the ambitious pasta experiment."},
+  {w:"inclement", d:"harsh and stormy", r:"Latin in + clemens (not mild)", e:"The inclement weather provided the perfect excuse to cancel the team-building exercise."},
+  {w:"obliquity", d:"indirectness or deviation", r:"Latin obliquus (slanting)", e:"His talent for obliquity meant no one ever quite knew whether he had agreed to anything."},
+  {w:"Apposite", d:"highly appropriate", r:"Latin appositus (placed near)", e:"The apposite example arrived exactly when the conversation needed saving."},
+  {w:"trenchant", d:"sharp and incisive", r:"Latin truncare (to cut)", e:"Her trenchant critique of the presentation left the speaker questioning both the slides and his life choices."},
+  {w:"tawdry", d:"cheap and gaudy", r:"Old English tawed (dressed leather)", e:"The tawdry decorations made the office Christmas party look like it had been organised by a committee of tired raccoons."},
+  {w:"querulous", d:"complaining and whiny", r:"Latin queri (to complain)", e:"His querulous emails about the temperature of the office had become a form of performance art."},
+  {w:"malarkey", d:"nonsense or rubbish", r:"origin uncertain", e:"The entire explanation was pure malarkey dressed up in PowerPoint."},
+  {w:"insouciance", d:"casual lack of concern", r:"French insouciant (not caring)", e:"She faced the Monday morning meeting with complete insouciance and a large coffee."},
+  {w:"kismet", d:"fate or destiny", r:"Turkish qismet (portion or fate)", e:"He blamed kismet for the fact that he had once again chosen the slowest queue in the supermarket."},
+  {w:"raffish", d:"disreputably stylish", r:"Old French raffé (seized)", e:"His raffish hat suggested either great confidence or a complete misunderstanding of the dress code."},
+  {w:"littoral", d:"of the shore", r:"Latin litus (shore)", e:"They walked along the littoral path arguing about whether the sea counted as a valid excuse for being late."},
+  {w:"raconteur", d:"skilled storyteller", r:"French raconter (to tell)", e:"The old raconteur at the end of the bar had a story for every occasion and a drink for every story."},
+  {w:"imbroligo", d:"complicated mess", r:"Italian imbroglio (entanglement)", e:"The simple request for a meeting room booking had somehow turned into a full imbroglio involving three departments."},
+  {w:"urbanity", d:"refined courtesy", r:"Latin urbanitas (of the city)", e:"He handled the awkward silence with surprising urbanity and a well-timed biscuit."},
+  {w:"penury", d:"extreme poverty", r:"Latin penuria (want)", e:"Years of penury had taught him that the best meals were the ones other people paid for."},
+  {w:"autodidact", d:"self-taught person", r:"Greek αὐτοδίδακτος (autodídaktos) — self-taught", e:"As an autodidact he had learned three languages and still could not operate the office coffee machine."},
+  {w:"extemporaneous", d:"done without preparation", r:"Latin ex tempore (out of the time)", e:"His extemporaneous speech somehow managed to be both inspiring and completely factually incorrect."},
+  {w:"immanent", d:"inherent and remaining within", r:"Latin in + manere (to remain in)", e:"The sense of dread was immanent in the room the moment the projector failed."},
+  {w:"Defray", d:"pay the costs of", r:"Old French defrayer (to pay costs)", e:"The company refused to defray the cost of the emergency cake run, which felt personal."},
+  {w:"brumal", d:"of winter", r:"Latin bruma (winter)", e:"The brumal wind made the short walk to the shop feel like an expedition."},
+  {w:"gaffe", d:"social blunder", r:"French gaffe (blunder)", e:"His latest social gaffe involved congratulating someone on a pregnancy that did not exist."},
+  {w:"polemic", d:"strong verbal attack", r:"Greek πολεμικός (polemikós) — warlike", e:"The polemic against open-plan offices gained three new supporters every time the phones rang simultaneously."},
+  {w:"fribble", d:"frivolous or waste time", r:"Germanic fribbolen (to trifle)", e:"He continued to fribble away the afternoon on tasks that looked important but achieved nothing."},
+  {w:"tsuris", d:"trouble or misery", r:"Yiddish tsores (troubles)", e:"The project brought nothing but tsuris and an impressive collection of stress-related headaches."},
+  {w:"noisome", d:"offensive and foul-smelling", r:"Old English no + some (harmful)", e:"The noisome smell coming from the fridge suggested someone had been conducting biological experiments."},
+  {w:"mordant", d:"sharply sarcastic", r:"Latin mordere (to bite)", e:"His mordant commentary on the meeting made it almost worth attending."},
+  {w:"profligate", d:"recklessly extravagant", r:"Latin profligare (to strike down)", e:"The profligate use of the office printer had produced a small mountain of paper that no one would claim."},
+  {w:"antithalian", d:"opposed to fun or laughter", r:"Greek ἀντί + θάλεια (antí + tháleia) — against festivity", e:"His antithalian attitude toward the Christmas party was both consistent and deeply unpopular."},
+  {w:"cthonic", d:"of the underworld", r:"Greek χθών (chthṓn) — earth / underworld", e:"Something distinctly chthonic seemed to live in the bottom drawer of the shared filing cabinet."},
+  {w:"importunate", d:"persistently demanding", r:"Latin importunus (unfitting, demanding)", e:"The importunate salesman called so often that the receptionist began answering in different accents."},
+  {w:"propitious", d:"favourable and promising", r:"Latin propitius (favourable)", e:"The weather turned suddenly propitious just long enough for everyone to leave their umbrellas at home."},
+  {w:"vicissitude", d:"change of fortune", r:"Latin vicis (change or turn)", e:"Every vicissitude of the project was carefully documented in a spreadsheet no one ever opened."},
+  {w:"languor; languorous", d:"tiredness or dreamy state", r:"Latin languere (to be faint)", e:"A pleasant languor settled over the office at exactly 3:47 every afternoon; the whole team became languorous together."},
+  {w:"persiflage", d:"light teasing banter", r:"French persifler (to whistle or banter)", e:"His talent for persiflage meant he could insult you so charmingly you thanked him for it."},
+  {w:"tetchy", d:"irritable and touchy", r:"origin debated", e:"She became tetchy the moment the last biscuit disappeared from the packet."},
+  {w:"eudaemonic", d:"conducive to happiness", r:"Greek εὖ + δαίμων (eû + daímōn) — good spirit", e:"The eudaemonic effect of Friday afternoon was measurable in the sudden increase in productivity."},
+  {w:"credulous", d:"too ready to believe", r:"Latin credere (to believe)", e:"He was so credulous that he once believed the out-of-office reply that claimed the sender was on Mars."},
+  {w:"corpulent", d:"fat and bulky", r:"Latin corpus (body)", e:"The corpulent office chair had finally given up and now listed permanently to the left."},
+  {w:"jejune", d:"dull and immature", r:"Latin jejunus (fasting, empty)", e:"The jejune conversation about the weather somehow lasted longer than the actual meeting."},
+  {w:"cant", d:"insincere jargon or tilt", r:"Latin cantus (song)", e:"His cant about “team synergy” had long since lost any meaning it might once have possessed."},
+  {w:"ambit", d:"scope or range", r:"Latin ambire (to go around)", e:"The ambit of his responsibility seemed to expand every time someone else took a day off."},
+  {w:"rapprochement", d:"reconciliation", r:"French rapprocher (to bring near)", e:"The rapprochement between the two departments lasted exactly until the next shared deadline."},
+  {w:"Lumpen", d:"of the lowest social class", r:"German Lumpen (rags)", e:"He had the distinct look of someone who had joined the lumpen ranks of people who had given up on the coffee machine."},
+  {w:"effulgence", d:"radiant brightness", r:"Latin effulgere (to shine out)", e:"The sudden effulgence of the emergency lighting made everyone look slightly guilty."},
+  {w:"refulgence", d:"shining brightly", r:"Latin refulgere (to shine back)", e:"The refulgence of the new screensaver was so aggressive it felt like a personal attack."},
+  {w:"homopteron", d:"insect of the plant-hopper group", r:"Greek ὁμόπτερον (homópteron) — same + wing", e:"The strange little homopteron on the window was either a rare insect or a very committed piece of lint."},
+  {w:"ascetic", d:"severely self-disciplined", r:"Greek ἀσκητής (askētḗs) — monk or exerciser", e:"He adopted an ascetic approach to lunch that involved nothing but oats and quiet judgement."},
+  {w:"pertinacious", d:"holding firmly to a purpose", r:"Latin pertinax (holding firmly)", e:"She remained pertinacious in her belief that the printer was capable of feeling spite."},
+  {w:"panegyric", d:"formal speech of praise", r:"Greek πανηγυρικός (panēgyrikós) — of a public assembly", e:"His panegyric to the previous manager was so over-the-top that even the previous manager looked embarrassed."},
+  {w:"Vertiginous", d:"causing dizziness", r:"Latin vertigo (a turning)", e:"The vertiginous height of the new office building was matched only by the vertiginous incompetence of the lifts."},
+  {w:"nous", d:"common sense or intellect", r:"Greek νοῦς (noûs) — mind", e:"He claimed to possess great nous, yet still managed to reply-all to the entire company."},
+  {w:"veridical", d:"truthful", r:"Latin verus + dicere (true + to say)", e:"The veridical account of the meeting was considerably less flattering than the official minutes."},
+  {w:"chary", d:"cautious and wary", r:"Old English cearig (sorrowful, careful)", e:"She remained chary of accepting any task that began with the words “it should only take a minute.”"},
+  {w:"adumbrate", d:"foreshadow or outline", r:"Latin adumbrare (to shadow forth)", e:"He began to adumbrate a plan so complicated that everyone immediately pretended to understand it."},
+  {w:"dispitious", d:"spiteful", r:"Latin despiteous variant (spiteful)", e:"His dispitious remarks about the seating plan managed to offend people who weren’t even in the room."},
+  {w:"lickspittle", d:"toady or flatterer", r:"Old English liccian + spittle (lick + spit)", e:"The office lickspittle had perfected the art of laughing at jokes before they were finished."},
+  {w:"Rebarbative", d:"irritating and repellent", r:"Latin rebarbativus (like a beard, irritating)", e:"His rebarbative personality ensured that the seat next to him was always the last one taken."},
+  {w:"portentous", d:"ominous or pretentious", r:"Latin portentum (omen)", e:"The portentous announcement turned out to be about a new system for booking meeting rooms."},
+  {w:"dissemble", d:"conceal true motives", r:"Latin dissimulare (to disguise)", e:"He continued to dissemble about the missing biscuits long after the empty packet had been found."},
+  {w:"licentious", d:"sexually unrestrained", r:"Latin licentia (freedom, licence)", e:"His licentious interpretation of the dress code involved sandals and a troubling amount of confidence."},
+  {w:"lubricious", d:"lewd and slippery", r:"Latin lubricus (slippery)", e:"The lubricious way he described the new coffee blend made everyone slightly uncomfortable."},
+  {w:"salacious", d:"lustful and indecent", r:"Latin salax (lustful)", e:"His salacious comments about the new intern were both detailed and completely imaginary."},
+  {w:"debonair", d:"suave and charming", r:"Old French de bon aire (of good disposition)", e:"He remained debonair even while covered in printer toner and mild despair."},
+  {w:"dross", d:"worthless residue", r:"Old English dros (dregs)", e:"The project had produced nothing but dross and an impressive number of strongly worded emails."},
+  {w:"shyster", d:"unscrupulous lawyer", r:"German Scheisser (shitter)", e:"The shyster of a landlord claimed the damp was “part of the building’s character.”"},
+  {w:"canard", d:"false rumour", r:"French canard (duck → hoax)", e:"The canard about free Friday cake spread faster than any actual useful information."},
+  {w:"homologate", d:"approve or confirm", r:"Greek ὁμολογεῖν (homologeîn) — to agree", e:"The committee refused to homologate the new seating plan until someone had tested every chair."},
+  {w:"amuse-bouche", d:"small appetiser", r:"French amuse + bouche (amuse the mouth)", e:"The amuse-bouche was so small that it felt more like a rumour of food than actual food."},
+  {w:"quodlibet", d:"subtle academic debate", r:"Latin quod libet (what pleases)", e:"The discussion quickly became a quodlibet of increasingly obscure references that no one understood."},
+  {w:"demur", d:"raise objections", r:"Latin demorari (to delay)", e:"He had the good sense to demur when asked to organise the next team-building day."},
+  {w:"Chaff", d:"husk or banter", r:"Old English ceaf (husk)", e:"The endless chaff of small talk finally stopped when someone mentioned the broken kettle."},
+  {w:"rube", d:"unsophisticated country person", r:"German Raube (bumpkin)", e:"He felt like a complete rube the moment he realised everyone else had brought a laptop to the “casual” meeting."},
+  {w:"gibbet", d:"gallows", r:"Old French gibet (gallows)", e:"They threatened to hang him from the metaphorical gibbet of the company newsletter if the report was late again."},
+  {w:"cistern", d:"water storage tank", r:"Latin cisterna (underground tank)", e:"The ancient cistern in the basement had become a dumping ground for broken dreams and old keyboards."},
+  {w:"pied-à-terre", d:"small secondary residence", r:"French pied à terre (foot on ground)", e:"He maintained a tiny pied-à-terre in the city that was mostly used for storing shoes and regrets."},
+  {w:"noisome", d:"offensive and foul-smelling", r:"Old English no + some (harmful)", e:"The noisome smell from the fridge returned with a vengeance after the weekend."},
+  {w:"stolid", d:"calm and unemotional", r:"Latin stolidus (dull)", e:"He remained stolid in the face of the news that the coffee machine was broken again."},
+  {w:"repudiate", d:"reject or disown", r:"Latin repudiare (to reject)", e:"She decided to repudiate the entire email chain and start a new one with a more hopeful subject line."},
+  {w:"chapeau", d:"hat", r:"French chapeau (hat)", e:"He tipped his imaginary chapeau to the one person who had actually read the agenda."},
+  {w:"allay", d:"calm or relieve", r:"Old English alecgan (to lay down)", e:"A single biscuit was enough to allay the rising panic of the Monday morning meeting."},
+  {w:"Equanimity", d:"mental composure", r:"Latin aequus + animus (even mind)", e:"He faced the quarterly review with surprising equanimity and a large hidden flask of coffee."},
+  {w:"bilk", d:"cheat or defraud", r:"origin uncertain", e:"The company continued to bilk its interns with the promise of “valuable experience.”"},
+  {w:"impugn", d:"call into question", r:"Latin impugnare (to fight against)", e:"She rose to impugn the accuracy of the minutes with the energy of someone who had nothing left to lose."},
+  {w:"perdition", d:"eternal damnation", r:"Latin perdere (to destroy)", e:"The project was heading toward pure perdition and everyone knew it."},
+  {w:"rakish", d:"dashingly stylish", r:"Old French rache (rash, dashing)", e:"He retained a certain rakish charm even while wearing a lanyard and a look of mild despair."},
+  {w:"umbrage", d:"offence or resentment", r:"Latin umbra (shadow)", e:"She took umbrage at the suggestion that her spreadsheet could be improved by another human being."},
+  {w:"furor", d:"outbreak of public anger", r:"Latin furor (rage)", e:"The furor over the new desk allocation lasted longer than some actual wars."},
+  {w:"depredate; depredation", d:"plunder; act of plundering", r:"Latin depraedari (to plunder)", e:"The depredation of the biscuit tin had become a weekly crime that no one would solve; each act of depredation was carefully noted."},
+  {w:"escarpment", d:"steep slope or cliff face", r:"French escarpement (steep slope)", e:"The escarpment behind the office provided a convenient place to scream into the void."},
+  {w:"fodder", d:"food for livestock or material", r:"Old English fodor (food)", e:"The remaining budget was treated as pure fodder for the next round of creative accounting."},
+  {w:"kvell", d:"beam with pride", r:"Yiddish kveln (to swell with pride)", e:"He could not help but kvell when his least favourite colleague’s presentation failed spectacularly."},
+  {w:"Mogul", d:"powerful rich person", r:"Persian mughul (Mongol ruler)", e:"The new mogul of the office stationery cupboard ruled with an iron fist and a laminated list of rules."},
+  {w:"Replete", d:"filled to satisfaction", r:"Latin repletus (filled up)", e:"After the third course everyone was thoroughly replete and slightly afraid of the dessert menu."},
+  {w:"fecund", d:"fertile and productive", r:"Latin fecundus (fruitful)", e:"The fecund imagination of the intern produced seventeen new ways to break the printer."},
+  {w:"incisive", d:"clear and sharp", r:"Latin incidere (to cut into)", e:"Her incisive question cut through forty minutes of nonsense in approximately four seconds."},
+  {w:"virile", d:"manly and vigorous", r:"Latin virilis (of a man)", e:"He felt significantly less virile after the office chair defeated him in single combat."},
+  {w:"plaintive", d:"mournful", r:"Latin plangere (to lament)", e:"Her plaintive request for the last biscuit was ignored by everyone within earshot."},
+  {w:"glabrous", d:"smooth and hairless", r:"Latin glaber (smooth)", e:"The glabrous surface of the new meeting table showed every single coffee ring in high definition."},
+  {w:"sophistry", d:"clever but false reasoning", r:"Greek σοφιστής (sophistḗs) — wise man / dealer in wisdom", e:"His argument was pure sophistry dressed up in a confident tone and a nice shirt."},
+  {w:"requite", d:"repay or avenge", r:"Latin re + quaerere (to seek back)", e:"She vowed to requite the favour of the free coffee with something equally valuable, such as silence."},
+  {w:"palliate", d:"ease or disguise", r:"Latin palliare (to cloak)", e:"He tried to palliate the bad news by sandwiching it between two compliments and a biscuit."},
+  {w:"lout", d:"clumsy oaf", r:"Old English lutan (to bow or lurk)", e:"The office lout had somehow made the communal fridge smell of both regret and old cheese."},
+  {w:"claptrap", d:"empty pretentious talk", r:"Middle English clappe + trape (noisy + trap)", e:"The presentation was pure claptrap delivered with the confidence of a man who owned three laser pointers."},
+  {w:"solicitous; solicitude", d:"showing care or concern", r:"Latin sollicitus (anxious)", e:"She remained solicitous about everyone’s workload while quietly increasing her own; her solicitude was almost suspicious."},
+  {w:"crepuscule", d:"twilight", r:"Latin crepusculum (twilight)", e:"The crepuscule of the office day began the moment someone switched the big lights off."},
+  {w:"aberrant", d:"deviating from the normal", r:"Latin aberrare (to wander)", e:"His aberrant filing system involved colour-coding things according to how much he disliked them."},
+  {w:"welter", d:"confused mass or turmoil", r:"Middle Dutch welteren (to roll)", e:"The project had become a welter of half-finished documents and passive-aggressive comments."},
+  {w:"sparge", d:"sprinkle or scatter", r:"Latin spargere (to scatter)", e:"He decided to sparge the plants with coffee instead of water, which explained a lot."},
+  {w:"Pompion", d:"pumpkin (archaic)", r:"Old French pompon (melon or pumpkin)", e:"The ancient pompion on the windowsill had long since given up any pretence of being edible."},
+  {w:"moue", d:"pouting expression", r:"French moue (pout)", e:"Her tiny moue of disappointment when the last biscuit disappeared was somehow visible from across the room."},
+  {w:"tepid", d:"lukewarm", r:"Latin tepidus (lukewarm)", e:"The tepid response to his suggestion suggested that the idea was already dead."},
+  {w:"foley", d:"sound effects in film", r:"named after Jack Foley", e:"The foley artist for the training video had somehow made the sound of typing feel aggressive."},
+  {w:"propound", d:"put forward for consideration", r:"Latin proponere (to put forth)", e:"He rose to propound a solution so simple that everyone immediately suspected a trap."},
+  {w:"potentate", d:"powerful ruler", r:"Latin potens (powerful)", e:"The visiting potentate of the parent company smiled in a way that suggested budget cuts."},
+  {w:"protract; protracted", d:"draw out; prolonged", r:"Latin protrahere (to draw out)", e:"The meeting continued to protract itself long after any useful decisions had been made; the protracted discussion achieved nothing."},
+  {w:"wittering", d:"talking on and on", r:"imitative", e:"His constant wittering about the weather had become background noise that no one registered anymore."},
+  {w:"poignant", d:"sharply moving or painful", r:"Latin pungere (to prick)", e:"The poignant moment of silence after the projector failed said more than any speech could have."},
+  {w:"seamy", d:"sordid and disreputable", r:"Old English seam (grease, sordid)", e:"The seamy underside of the office politics became visible the moment the free food ran out."},
+  {w:"Poutine", d:"Canadian chips-and-gravy dish", r:"Quebec French", e:"He ordered poutine for lunch and spent the rest of the afternoon questioning his life choices."},
+  {w:"misology", d:"hatred of reason or argument", r:"Greek μισεῖν + λόγος (miseîn + lógos) — to hate + reason", e:"His misology extended to any document longer than three bullet points."},
+  {w:"theriac, theriaca", d:"ancient antidote or cure-all", r:"Greek θηριακή (thēriakḗ) — of wild beasts / antidote", e:"The ancient theriac in the first-aid kit was probably more dangerous than whatever it was meant to cure; the theriaca label had faded decades ago."},
+  {w:"obverse", d:"front or complementary side", r:"Latin obversus (turned toward)", e:"The obverse of the medal turned out to be significantly more interesting than the side they were showing."},
+  {w:"stilted", d:"stiff and unnatural", r:"Latin stilts + -ed (raised unnaturally)", e:"The stilted conversation about the weather somehow lasted longer than the actual agenda."},
+  {w:"aubergine", d:"eggplant or dark purple", r:"French aubergine (eggplant)", e:"The aubergine of the new feature wall made everyone look slightly ill in the meeting room."},
+  {w:"scurrilous", d:"using coarse abusive language", r:"Latin scurra (buffoon)", e:"His scurrilous comments about the previous manager were both detailed and almost certainly exaggerated."},
+  {w:"winnow", d:"separate the good from bad", r:"Old English windwian (to fan grain)", e:"They had to winnow the list of suggestions down from forty-seven to the three that were not actively illegal."},
+  {w:"fusillade", d:"rapid series of shots or words", r:"French fusil (musket)", e:"The fusillade of emails that followed the announcement suggested that no one had actually read it."},
+  {w:"ablution", d:"ceremonial washing", r:"Latin abluere (to wash off)", e:"The ceremonial ablution of the coffee machine was performed with surprising solemnity every Friday."},
+  {w:"Jurisprudence", d:"philosophy of law", r:"Latin juris + prudentia (law + knowledge)", e:"His knowledge of jurisprudence was limited to what he had learned from legal dramas and pure optimism."},
+  {w:"oblation", d:"offering or sacrifice", r:"Latin oblatus (offered)", e:"The monthly oblation of cake to the project gods had so far failed to improve the deadlines."},
+  {w:"anomie", d:"social breakdown and alienation", r:"Greek ἀ + νόμος (a- + nómos) — without law", e:"A sense of pure anomie settled over the team the moment the coffee machine broke for the third time that week."},
+  {w:"antinomy", d:"contradiction between laws", r:"Greek ἀντί + νόμος (antí + nómos) — against law", e:"The antinomy of the company handbook was that it simultaneously required and prohibited the use of common sense."},
+  {w:"levant", d:"abscond or leave unpaid", r:"Spanish levantar (to lift or abscond)", e:"He decided to levant before the bill for the team lunch could be calculated."},
+  {w:"philodox", d:"lover of one’s own opinions", r:"Greek φίλος + δόξα (phílos + dóxa) — love + opinion", e:"The office philodox was never happier than when explaining why everyone else’s opinion was wrong."},
+  {w:"cachinnate", d:"laugh loudly", r:"Latin cachinnare (to laugh loudly)", e:"He began to cachinnate so loudly at the email that three people came to check he was still breathing."},
+  {w:"legerdemain", d:"sleight of hand", r:"French léger de main (light of hand)", e:"His talent for legerdemain with the numbers made the quarterly figures look almost respectable."},
+  {w:"expostulate", d:"reason earnestly against", r:"Latin expostulare (to demand)", e:"She rose to expostulate with the printer, which continued to ignore her with great dignity."},
+  {w:"numinous", d:"spiritually charged", r:"Latin numen (divine will)", e:"There was something almost numinous about the moment the last remaining biscuit was discovered."},
+  {w:"physiognomy", d:"facial features or character reading", r:"Greek φύσις + γνώμων (phýsis + gnṓmōn) — nature + judge", e:"His physiognomy suggested a man who had lost several arguments with vending machines."},
+  {w:"sillage", d:"lingering scent trail", r:"French sillage (wake or trail)", e:"The sillage of her perfume remained in the meeting room long after she had left, like a polite haunting."},
+  {w:"cryptid", d:"creature of legend or rumour", r:"Greek κρυπτός (kryptós) — hidden", e:"The cryptid that supposedly lived in the server room was blamed for every unexplained outage."},
+  {w:"aphrodesiac", d:"substance that arouses desire", r:"Greek ἀφροδίσιος (aphrodísios) — of Aphrodite", e:"The aphrodisiac effect of the free cake was significantly stronger than anyone was prepared to admit."},
+  {w:"propitious", d:"favourable", r:"Latin propitius (favourable)", e:"The weather turned propitious again just long enough for everyone to leave their jackets behind."},
+  {w:"Allelomimetic", d:"imitating the behaviour of others", r:"Greek ἀλλήλων + μιμητικός (allḗlōn + mimētikós) — of one another + imitative", e:"The allelomimetic behaviour of the team meant that once one person started packing up, everyone else followed within thirty seconds."},
+  {w:"Bogart", d:"steal or monopolise", r:"from Humphrey Bogart (to hog)", e:"He managed to bogart the only working charger for the entire afternoon without a single word of apology."},
+  {w:"rime", d:"frost or white crust", r:"Old English hrim (frost)", e:"The rime on the office windows made the outside world look slightly more appealing than usual."},
+  {w:"prognosticate", d:"predict or forecast", r:"Greek προγιγνώσκειν (progignṓskein) — to know beforehand", e:"He continued to prognosticate disaster for the project with the enthusiasm of a man who enjoyed being right."},
+  {w:"defenestration", d:"throwing someone out a window", r:"Latin de + fenestra (from the window)", e:"The urge toward defenestration grew stronger every time the printer jammed during a deadline."},
+  {w:"rector; rectory", d:"parish priest; priest’s house", r:"Latin regere (to rule)", e:"The rector of the local church had somehow been added to the office mailing list and now received every spreadsheet; the rectory was probably quieter."},
+  {w:"mensch", d:"decent honourable man", r:"Yiddish mensch (person)", e:"Against all odds the new hire turned out to be a proper mensch who fixed the printer without being asked."},
+  {w:"dipsomania; dipsomaniac", d:"uncontrollable craving for alcohol", r:"Greek δίψα + μανία (dípsa + manía) — thirst + madness", e:"His dipsomania for coffee had reached the point where the machine recognised his footsteps; the dipsomaniac in him was winning."},
+  {w:"warble", d:"sing with trills or bird song", r:"Old English weorpan (to throw / trill)", e:"The strange warble of the old air-conditioning unit had become the unofficial soundtrack of the afternoon."},
+  {w:"lemming", d:"person who blindly follows the crowd", r:"Norwegian lemming", e:"The entire team followed the lemming in front of them into the meeting room without asking why they were there."},
+  {w:"screed", d:"long tedious piece of writing", r:"Old English screade (shred or fragment)", e:"His latest screed against the booking system was both lengthy and completely ignored."},
+  {w:"obtrude", d:"force oneself or something in", r:"Latin obtrudere (to thrust against)", e:"He continued to obtrude his opinions into conversations that had been going perfectly well without them."},
+  {w:"catechize", d:"instruct by questioning", r:"Greek κατηχεῖν (katēkheîn) — to instruct orally", e:"The manager decided to catechize the team about the importance of the new form that no one would fill in."},
+  {w:"declamatory", d:"in a rhetorical declaiming style", r:"Latin declamare (to shout or orate)", e:"His declamatory style of speaking made even a request for more milk sound like a call to arms."},
+  {w:"accede", d:"agree or give in", r:"Latin accedere (to approach or agree)", e:"She had no choice but to accede to the request once the cake had been produced as a negotiating tactic."},
+  {w:"vitrine", d:"glass display case", r:"French vitre (glass pane)", e:"The ancient vitrine in the corridor contained three forgotten awards and a thick layer of dust."},
+  {w:"codicil", d:"addition to a will", r:"Latin codicillus (little document)", e:"He added a codicil to the email that somehow made the original message even less clear."},
+  {w:"obloquy", d:"strong public criticism", r:"Latin obloqui (to speak against)", e:"The project ended in pure obloquy and an impressive number of strongly worded calendar invites."},
+  {w:"extant", d:"still existing", r:"Latin exstare (to stand out or exist)", e:"The last extant copy of the original plan was discovered under a pile of takeaway menus."},
+  {w:"Limber", d:"flexible and supple", r:"Old English limber (flexible)", e:"He remained surprisingly limber for someone who spent most of the day folded into an office chair."}
+];
+
+
+let sessionSize = parseInt(localStorage.getItem('vocabSize') || '10');
+let flashDir = localStorage.getItem('vocabDir') || 'random'; // random | word | def
+let session = [];
+let idx = 0;
+let currentDir = 1;
+let phase = 'flash';
+let quizIdx = 0;
+let quizScore = 0;
+let quizOrder = [];
+let quizDirs = [];
+let quizLog = [];   // stores {prompt, options, chosen, correct, dir}
+let reviewIdx = 0;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function pickDir() {
+  if (flashDir === 'word') return 1;
+  if (flashDir === 'def') return 2;
+  return Math.random() < 0.5 ? 1 : 2;
+}
+
+function newSession() {
+  const pool = shuffle([...WORDS]);
+  session = pool.slice(0, sessionSize);
+  idx = 0;
+  phase = 'flash';
+  quizScore = 0;
+  document.getElementById('card').style.display = 'flex';
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('done').style.display = 'none';
+  document.getElementById('navBar').style.display = 'flex';
+  document.getElementById('phaseLabel').textContent = 'Flashcards';
+  showCard();
+}
+
+function showCard() {
+  if (!session.length) return;
+  const item = session[idx];
+  currentDir = pickDir();
+  const card = document.getElementById('card');
+  card.classList.remove('show');
+
+  if (currentDir === 1) {
+    document.getElementById('front').textContent = item.w;
+    document.getElementById('def').textContent = item.d;
+    document.getElementById('wordBack').textContent = '';
+    document.getElementById('root').textContent = item.r;
+    document.getElementById('example').textContent = item.e;
+  } else {
+    document.getElementById('front').textContent = item.d;
+    document.getElementById('def').textContent = '';
+    document.getElementById('wordBack').textContent = item.w;
+    document.getElementById('root').textContent = item.r;
+    document.getElementById('example').textContent = item.e;
+  }
+  document.getElementById('stats').textContent = `${idx + 1} / ${session.length}`;
+}
+
+function flip() {
+  if (phase !== 'flash') return;
+  document.getElementById('card').classList.toggle('show');
+}
+
+function next() {
+  if (phase !== 'flash') return;
+  if (idx < session.length - 1) {
+    idx++;
+    showCard();
+  } else {
+    startQuiz();
+  }
+}
+
+function prev() {
+  if (phase !== 'flash') return;
+  if (idx > 0) {
+    idx--;
+    showCard();
+  }
+}
+
+function startQuiz() {
+  phase = 'quiz';
+  quizIdx = 0;
+  quizScore = 0;
+  quizLog = [];
+  quizOrder = shuffle([...Array(session.length).keys()]);
+  quizDirs = quizOrder.map(() => Math.random() < 0.5 ? 1 : 2);
+
+  document.getElementById('card').style.display = 'none';
+  document.getElementById('navBar').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  document.getElementById('review').style.display = 'none';
+  document.getElementById('done').style.display = 'none';
+  document.getElementById('phaseLabel').textContent = 'Mini Quiz';
+  showQuizQuestion();
+}
+
+function showQuizQuestion() {
+  if (quizIdx >= session.length) {
+    finishSession();
+    return;
+  }
+  const realIdx = quizOrder[quizIdx];
+  const item = session[realIdx];
+  const dir = quizDirs[quizIdx];
+
+  document.getElementById('stats').textContent = `Question ${quizIdx + 1} / ${session.length}`;
+
+  let prompt, correct, pool;
+  if (dir === 1) {
+    document.getElementById('quizQ').textContent = item.d;
+    prompt = item.d;
+    correct = item.w;
+    pool = WORDS.map(w => w.w);
+  } else {
+    document.getElementById('quizQ').textContent = item.w;
+    prompt = item.w;
+    correct = item.d;
+    pool = WORDS.map(w => w.d);
+  }
+
+  let wrongs = pool.filter(x => x !== correct);
+  shuffle(wrongs);
+  const options = shuffle([correct, ...wrongs.slice(0, 3)]);
+
+  // Store for review
+  window._currentQuiz = { prompt, options: [...options], correct, dir };
+
+  const container = document.getElementById('choices');
+  container.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = opt;
+    btn.onclick = () => answerQuiz(opt === correct, btn, correct, opt);
+    container.appendChild(btn);
+  });
+}
+
+function answerQuiz(correct, btn, correctAnswer, chosen) {
+  const buttons = document.querySelectorAll('.choice');
+  buttons.forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correctAnswer) b.classList.add('correct');
+    else if (b === btn && !correct) b.classList.add('wrong');
+  });
+  if (correct) quizScore++;
+
+  // Log for review
+  const cur = window._currentQuiz;
+  quizLog.push({
+    prompt: cur.prompt,
+    options: cur.options,
+    chosen: chosen,
+    correct: correctAnswer,
+    dir: cur.dir
+  });
+
+  setTimeout(() => {
+    quizIdx++;
+    showQuizQuestion();
+  }, 900);
+}
+
+function finishSession() {
+  phase = 'done';
+  document.getElementById('quiz').style.display = 'none';
+  document.getElementById('review').style.display = 'none';
+  document.getElementById('done').style.display = 'block';
+  document.getElementById('phaseLabel').textContent = 'Done';
+  document.getElementById('finalScore').textContent = `You got ${quizScore} out of ${session.length} right`;
+  document.getElementById('stats').textContent = '';
+}
+
+function startReview() {
+  phase = 'review';
+  reviewIdx = 0;
+  document.getElementById('done').style.display = 'none';
+  document.getElementById('review').style.display = 'block';
+  document.getElementById('phaseLabel').textContent = 'Review';
+  showReview();
+}
+
+function showReview() {
+  if (!quizLog.length) return;
+  const item = quizLog[reviewIdx];
+  document.getElementById('stats').textContent = `${reviewIdx + 1} / ${quizLog.length}`;
+
+  let html = `<div class="review-card">
+    <div class="review-q">${item.prompt}</div>`;
+
+  item.options.forEach(opt => {
+    let cls = 'review-opt';
+    if (opt === item.correct) cls += ' correct';
+    if (opt === item.chosen) cls += ' chosen';
+    let label = opt;
+    if (opt === item.correct && opt === item.chosen) label += '  ✓ (your answer)';
+    else if (opt === item.correct) label += '  ✓ correct';
+    else if (opt === item.chosen) label += '  ✗ your answer';
+    html += `<div class="${cls}">${label}</div>`;
+  });
+  html += `</div>`;
+  document.getElementById('reviewContent').innerHTML = html;
+}
+
+function prevReview() {
+  if (reviewIdx > 0) {
+    reviewIdx--;
+    showReview();
+  }
+}
+
+function nextReview() {
+  if (reviewIdx < quizLog.length - 1) {
+    reviewIdx++;
+    showReview();
+  }
+}
+
+function openSettings() {
+  document.getElementById('settings').classList.add('open');
+  document.querySelectorAll('#sizeOptions button').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === sessionSize);
+  });
+  document.querySelectorAll('#dirOptions button').forEach(b => {
+    const val = b.textContent.includes('Random') ? 'random' :
+                b.textContent.includes('Word') ? 'word' : 'def';
+    b.classList.toggle('active', val === flashDir);
+  });
+}
+
+function closeSettings() {
+  document.getElementById('settings').classList.remove('open');
+}
+
+function setSize(n) {
+  sessionSize = n;
+  localStorage.setItem('vocabSize', n);
+  document.querySelectorAll('#sizeOptions button').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === n);
+  });
+}
+
+function setDir(d) {
+  flashDir = d;
+  localStorage.setItem('vocabDir', d);
+  document.querySelectorAll('#dirOptions button').forEach(b => {
+    const val = b.textContent.includes('Random') ? 'random' :
+                b.textContent.includes('Word') ? 'word' : 'def';
+    b.classList.toggle('active', val === d);
+  });
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (phase === 'flash') {
+    if (e.key === ' ') { e.preventDefault(); flip(); }
+    if (e.key === 'ArrowRight') next();
+    if (e.key === 'ArrowLeft') prev();
+  }
+});
+
+newSession();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW failed', err));
+  });
+}
+</script>
+</body>
+</html>
